@@ -128,12 +128,11 @@ def download():
     output_template = f"/tmp/video_{file_id}.%(ext)s"
     ydl_opts = {
         "cookiefile": "cookies.txt",
-        "format": "bv*+ba/b",
         "noplaylist": True,
         "outtmpl": output_template,
         "extractor_args": {
             "youtube": {
-                "player_client": ["web_safari", "mweb", "web"],
+                "player_client": ["web"],
             }
         },
     }
