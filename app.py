@@ -127,13 +127,17 @@ def download():
     # 2. YouTube Fallback TikTok နှင့် တခြားလင့်ခ်များအတွက် yt-dlp
     output_template = f"/tmp/video_{file_id}.%(ext)s"
     ydl_opts = {
-        "cookiefile": "cookies.txt",
-        "format": "best[ext=mp4]/best",
+         "cookiefile": "cookies.txt",
+        "format": "best",
         "noplaylist": True,
         "outtmpl": output_template,
+        "extractor_args": {
+            "youtube": {
+                "player_client": ["android", "web"],
+            }
+        },
         "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     }
-
     if os.path.exists(COOKIE_FILE) and os.path.getsize(COOKIE_FILE) > 0:
         ydl_opts["cookiefile"] = COOKIE_FILE
 
