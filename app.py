@@ -1,3 +1,80 @@
+from flask import Flask, render_template, request, send_file, after_this_request
+import yt_dlp
+import requests
+import os
+import uuid
+import json
+from datetime import datetime
+
+app = Flask(__name__)
+HISTORY_FILE = "history.json"
+COOKIE_FILE = "cookies.txt"
+
+def get_history():
+    if os.path.exists(HISTORY_FILE):
+        try:
+            with open(HISTORY_FILE, "r") as f:
+                return json.load(f)
+        except Exception:
+            return []
+    return []
+
+def save_history(url):
+    history = get_history()
+    history = [item for item in history if item.get("url") != url]
+    now = datetime.now().strftime("%I:%M %p")
+    history.insert(0, {"url": url, "time": now})
+    history = history[:10]
+    with open(HISTORY_FILE, "w") as f:
+        json.dump(history, f)
+
+def build_history_html():
+    history = get_history()
+    if not history:
+        items_html = '<div style="color: #71717a; font-size: 13px; text-align: center; padding: 10px;">No downloads yet.</div>'
+    else:
+        items_html = ""
+        for item in history:
+            u = item["url"]
+            t = item["time"]
+            items_html += f'''
+            <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); padding: 10px 14px; border-radius: 10px; gap: 12px;">
+              <div style="min-width: 0; flex: 1; text-align: left;">
+                <div style="color: #f4f4f5; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{u}</div>
+                <div style="color: #71717a; font-size: 11px; margin-top: 3px;">{t}</div>
+              </div>
+              <span onclick="const inp = document.querySelector('input[name=url]') || document.querySelector('input[type=text], input[type=url]'); if(inp){{ inp.value='{u}'; inp.scrollIntoView({{behavior:'smooth', block:'center'}}); inp.focus(); }}" style="background: #ef4444; color: #ffffff; padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; flex-shrink: 0; user-select: none;">Use</span>
+            </div>
+            '''
+    return f'''
+    <div style="max-width: 540px; margin: 20px auto; padding: 16px 20px; background: rgba(24, 24, 27, 0.9); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; font-family: inherit;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <span style="font-size: 13px; font-weight: 600; color: #a1a1aa; letter-spacing: 0.3px;">🕒 RECENT DOWNLOADS</span>
+        <a href="/clear-history" style="color: #ef4444; font-size: 12px; text-decoration: none; font-weight: 500;">Clear All</a>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        {items_html}
+      </div>
+    </div>
+    '''
+
+@app.route('/')
+def home():
+    html = render_template('index.html')
+    html = html.replace('FrameDrop', 'Aung Thu Myat')
+    widget = build_history_html()
+    if '<footer' in html:
+        return html.replace('<footer', widget + '\n<footer', 1)
+    if '</body>' in html:
+        return html.replace('</body>', widget + '\n</body>')
+    return html + widget
+
+@app.route('/clear-history')
+def clear_history():
+    if os.path.exists(HISTORY_FILE):
+        os.remove(HISTORY_FILE)
+    return '<script>window.location.href="/";</script>'
+
 @app.route('/download', methods=['POST'])
 def download():
     video_url = request.form.get('url', '').strip()
@@ -69,3 +146,7 @@ def download():
         return send_file(filename, as_attachment=True)
     except Exception as e:
         return f"Error: {str(e)}", 400
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=8000)
+    
